@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a2240">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>RDM Julcani — COPSEM</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    /* ── Reset & base ─────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue:       #4f72d4;
+      --blue-dark:  #3a58b0;
+      --blue-light: #eef1fb;
+      --navy:       #1a2240;
+      --navy-mid:   #253060;
+      --gold:       #f2b84b;
+      --gold-light: #fdf5e4;
+      --teal:       #174a4f;
+      --teal-mid:   #2a7a82;
+      --green:      #22863a;
+      --red:        #d73a49;
+      --orange:     #e36209;
+      --white:      #ffffff;
+      --gray-50:    #f8f9fc;
+      --gray-100:   #eef0f5;
+      --gray-200:   #dee1ea;
+      --gray-400:   #9aa0b8;
+      --gray-600:   #5a6282;
+      --gray-800:   #2d3354;
+      --text:       #1a2240;
+      --sidebar-w:  240px;
+      --topbar-h:   64px;
+      --radius:     10px;
+      --shadow:     0 2px 12px rgba(26,34,64,.10);
+      --shadow-lg:  0 8px 32px rgba(26,34,64,.14);
+    }
+    html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--gray-50); color: var(--text); font-size: 15px; line-height: 1.5; }
+
+    /* ── App shell ────────────────────────────────────────────────────────── */
+    .app-shell { display: flex; height: 100vh; overflow: hidden; }
+
+    /* ── Sidebar ──────────────────────────────────────────────────────────── */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--navy);
+      display: flex; flex-direction: column;
+      flex-shrink: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 12px;
+      padding: 20px 16px 18px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .brand-logo { width: 40px; height: 40px; flex-shrink: 0; }
+    .brand-text { line-height: 1.2; }
+    .brand-text strong { display: block; color: var(--white); font-size: 17px; font-weight: 700; letter-spacing: .3px; }
+    .brand-text span   { display: block; color: var(--gray-400); font-size: 11px; text-transform: uppercase; letter-spacing: .8px; margin-top: 1px; }
+
+    /* Nav */
+    .nav { padding: 10px 8px; flex: 1; }
+    .nav-section { color: var(--gray-400); font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; padding: 14px 10px 6px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; padding: 9px 12px; border: none; border-radius: 8px;
+      background: transparent; color: rgba(255,255,255,.65);
+      font-size: 13.5px; font-weight: 500; cursor: pointer; text-align: left;
+      transition: background .15s, color .15s;
+      margin-bottom: 2px;
+    }
+    .nav-item:hover  { background: rgba(255,255,255,.07); color: var(--white); }
+    .nav-item.active { background: var(--blue); color: var(--white); }
+    .nav-item .icon  { width: 18px; height: 18px; opacity: .8; flex-shrink: 0; }
+    .nav-item.active .icon { opacity: 1; }
+
+    /* Sidebar footer */
+    .sidebar-footer {
+      padding: 12px 16px;
+      border-top: 1px solid rgba(255,255,255,.08);
+    }
+    .conn-badge {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 8px;
+      background: rgba(255,255,255,.06);
+      font-size: 12px; color: rgba(255,255,255,.6);
+    }
+    .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gray-400); flex-shrink: 0; }
+    .conn-dot.online  { background: #3fb950; }
+    .conn-dot.offline { background: var(--red); }
+    .conn-dot.sp      { background: var(--gold); }
+
+    /* ── Main area ────────────────────────────────────────────────────────── */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Topbar */
+    .topbar {
+      height: var(--topbar-h);
+      background: var(--white);
+      border-bottom: 1px solid var(--gray-200);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px;
+      flex-shrink: 0;
+      gap: 16px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
+    .topbar-title { min-width: 0; }
+    .topbar-title .eyebrow { font-size: 11px; color: var(--gray-400); text-transform: uppercase; letter-spacing: .8px; }
+    .topbar-title h1 { font-size: 16px; font-weight: 700; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .divider-v { width: 1px; height: 32px; background: var(--gray-200); flex-shrink: 0; }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-neutral { background: var(--gray-100); color: var(--gray-600); }
+    .badge-warn    { background: #fff3cd; color: #856404; }
+    .badge-danger  { background: #fce8e8; color: var(--red); }
+    .badge-success { background: #e6f4ea; color: var(--green); }
+    .badge-info    { background: var(--blue-light); color: var(--blue-dark); }
+    .badge-gold    { background: var(--gold-light); color: #7a5800; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 16px; border-radius: 8px; border: none;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: background .15s, transform .1s, box-shadow .15s;
+      text-decoration: none; white-space: nowrap;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: var(--blue); color: var(--white); }
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-ghost   { background: transparent; color: var(--gray-600); border: 1px solid var(--gray-200); }
+    .btn-ghost:hover { background: var(--gray-100); }
+    .btn-danger  { background: #fce8e8; color: var(--red); border: 1px solid #f5c6c6; }
+    .btn-danger:hover { background: #fbd5d5; }
+    .btn-navy    { background: var(--navy); color: var(--white); }
+    .btn-navy:hover { background: var(--navy-mid); }
+    .btn-gold    { background: var(--gold); color: var(--navy); }
+    .btn-gold:hover { background: #e0a83e; }
+    .btn-sm { padding: 5px 11px; font-size: 12px; }
+
+    /* Offline toggle */
+    #toggleOffline { font-size: 12px; }
+    #toggleOffline.is-offline { background: #fce8e8; color: var(--red); border-color: #f5c6c6; }
+
+    /* ── Content ──────────────────────────────────────────────────────────── */
+    .content {
+      flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 24px;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Page header */
+    .page-header { margin-bottom: 20px; }
+    .page-header .eyebrow { font-size: 11px; color: var(--blue); font-weight: 600; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 4px; }
+    .page-header h2 { font-size: 22px; font-weight: 700; color: var(--navy); }
+
+    /* Metrics grid */
+    .metrics {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .metric {
+      background: var(--white); border-radius: var(--radius);
+      padding: 18px 20px; box-shadow: var(--shadow);
+      border-top: 3px solid var(--blue);
+    }
+    .metric span   { display: block; font-size: 11px; color: var(--gray-400); text-transform: uppercase; letter-spacing: .7px; font-weight: 600; margin-bottom: 6px; }
+    .metric strong { display: block; font-size: 26px; font-weight: 800; color: var(--navy); line-height: 1; }
+    .metric.gold   { border-top-color: var(--gold); }
+    .metric.green  { border-top-color: var(--green); }
+    .metric.red    { border-top-color: var(--red); }
+
+    /* Panel */
+    .panel {
+      background: var(--white); border-radius: var(--radius);
+      box-shadow: var(--shadow); overflow: hidden; margin-bottom: 20px;
+    }
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 22px 16px; border-bottom: 1px solid var(--gray-100);
+      gap: 12px;
+    }
+    .panel-header .eyebrow { font-size: 11px; color: var(--blue); font-weight: 600; text-transform: uppercase; letter-spacing: .7px; margin-bottom: 3px; }
+    .panel-header h2 { font-size: 17px; font-weight: 700; color: var(--navy); }
+    .panel-body { padding: 22px; }
+
+    /* Steps (inicio) */
+    .steps { list-style: none; padding: 0; }
+    .steps li {
+      display: flex; align-items: flex-start; gap: 14px;
+      padding: 14px 0; border-bottom: 1px solid var(--gray-100); font-size: 14px; color: var(--gray-600);
+      counter-increment: step;
+    }
+    .steps li:last-child { border-bottom: none; }
+    .steps li::before {
+      content: counter(step);
+      min-width: 28px; height: 28px; border-radius: 50%;
+      background: var(--blue-light); color: var(--blue);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+    .steps { counter-reset: step; }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+    }
+    .form-grid.compact { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+    .form-grid .wide { grid-column: 1 / -1; }
+    .form-grid .actions { grid-column: 1 / -1; display: flex; gap: 8px; padding-top: 4px; }
+
+    label {
+      display: flex; flex-direction: column; gap: 5px;
+      font-size: 12px; font-weight: 600; color: var(--gray-600); text-transform: uppercase; letter-spacing: .5px;
+    }
+    input, select, textarea {
+      width: 100%; padding: 9px 12px; border: 1.5px solid var(--gray-200);
+      border-radius: 7px; font-size: 14px; color: var(--text);
+      background: var(--white); transition: border-color .15s, box-shadow .15s;
+      font-family: inherit; appearance: none; -webkit-appearance: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(79,114,212,.15);
+    }
+    input[readonly] { background: var(--gray-50); color: var(--gray-600); }
+    textarea { resize: vertical; min-height: 72px; }
+    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239aa0b8' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; }
+
+    /* Records list */
+    .records { padding: 0 22px 22px; }
+    .record-item {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid var(--gray-100); font-size: 13px;
+    }
+    .record-item:last-child { border-bottom: none; }
+    .record-item .info { flex: 1; min-width: 0; }
+    .record-item .info strong { display: block; color: var(--navy); font-weight: 600; margin-bottom: 2px; }
+    .record-item .info span  { color: var(--gray-600); font-size: 12px; }
+    .record-item .del-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--gray-400); padding: 4px; border-radius: 4px;
+      transition: color .15s, background .15s;
+      flex-shrink: 0;
+    }
+    .record-item .del-btn:hover { color: var(--red); background: #fce8e8; }
+
+    /* Sync / action area */
+    .action-row { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 18px; }
+
+    .sync-log { font-size: 12px; color: var(--gray-600); margin-top: 10px; line-height: 1.7; }
+    .sync-log .ok  { color: var(--green); font-weight: 600; }
+    .sync-log .err { color: var(--red); font-weight: 600; }
+
+    /* Dashboard grid */
+    .dash-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+    .dash-block { background: var(--gray-50); border-radius: 8px; padding: 16px; }
+    .dash-block h3 { font-size: 12px; font-weight: 700; color: var(--gray-600); text-transform: uppercase; letter-spacing: .7px; margin-bottom: 10px; }
+    .dash-list { font-size: 13px; color: var(--gray-800); line-height: 1.8; }
+
+    /* Data tables */
+    .data-tables table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 20px; }
+    .data-tables th { background: var(--navy); color: var(--white); padding: 8px 12px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+    .data-tables td { padding: 8px 12px; border-bottom: 1px solid var(--gray-100); color: var(--gray-800); }
+    .data-tables tr:hover td { background: var(--gray-50); }
+    .data-tables h3 { font-size: 14px; font-weight: 700; color: var(--navy); margin: 16px 0 8px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--navy); color: var(--white);
+      padding: 12px 22px; border-radius: 10px; font-size: 13.5px; font-weight: 500;
+      box-shadow: var(--shadow-lg); opacity: 0; transition: opacity .25s, transform .25s;
+      pointer-events: none; z-index: 9999; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Severity badges */
+    .sev-bajo     { background: #e6f4ea; color: var(--green); }
+    .sev-medio    { background: #fff3cd; color: #856404; }
+    .sev-alto     { background: #ffe8d6; color: var(--orange); }
+    .sev-critico  { background: #fce8e8; color: var(--red); }
+
+    /* Prioridad */
+    .prio-baja    { background: var(--gray-100); color: var(--gray-600); }
+    .prio-media   { background: var(--blue-light); color: var(--blue-dark); }
+    .prio-alta    { background: #ffe8d6; color: var(--orange); }
+    .prio-critica { background: #fce8e8; color: var(--red); }
+
+    /* Responsive: en móvil la sidebar se colapsa */
+    @media (max-width: 700px) {
+      :root { --sidebar-w: 60px; }
+      .brand-text, .nav-section { display: none; }
+      .nav-item { justify-content: center; padding: 10px; }
+      .nav-item .icon { width: 22px; height: 22px; }
+      .nav-item .label { display: none; }
+      .topbar { padding: 0 16px; }
+      .content { padding: 16px; }
+      .metrics { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ═══════════════════════ SIDEBAR ═══════════════════════ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <!-- Logo COPSEM inline SVG — fiel al original -->
+      <svg class="brand-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs><clipPath id="cc"><circle cx="50" cy="50" r="48"/></clipPath></defs>
+        <circle cx="50" cy="50" r="48" fill="#6080d4"/>
+        <!-- Línea divisoria izquierda (~11 en punto) -->
+        <line x1="50" y1="50" x2="17" y2="17" stroke="white" stroke-width="4.5" stroke-linecap="round" clip-path="url(#cc)"/>
+        <!-- Línea divisoria derecha (~1 en punto) -->
+        <line x1="50" y1="50" x2="74" y2="9"  stroke="white" stroke-width="4.5" stroke-linecap="round" clip-path="url(#cc)"/>
+        <!-- 4 barras horizontales en sección derecha -->
+        <rect x="46" y="41" width="54" height="7" rx="1.5" fill="white" clip-path="url(#cc)"/>
+        <rect x="46" y="53" width="54" height="7" rx="1.5" fill="white" clip-path="url(#cc)"/>
+        <rect x="46" y="65" width="54" height="7" rx="1.5" fill="white" clip-path="url(#cc)"/>
+        <rect x="46" y="77" width="54" height="6" rx="1.5" fill="white" clip-path="url(#cc)"/>
+      </svg>
+      <div class="brand-text">
+        <strong>COPSEM</strong>
+        <span>Reporte Julcani</span>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Módulos">
+      <div class="nav-section">Principal</div>
+
+      <button class="nav-item active" data-view="inicio">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h4a1 1 0 001-1v-3h2v3a1 1 0 001 1h4a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
+        <span class="label">Inicio</span>
+      </button>
+
+      <button class="nav-item" data-view="cabecera">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/></svg>
+        <span class="label">Cabecera</span>
+      </button>
+
+      <div class="nav-section">Operación</div>
+
+      <button class="nav-item" data-view="avances">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11 4a1 1 0 10-2 0v4a1 1 0 102 0V7zm-3 1a1 1 0 10-2 0v3a1 1 0 102 0V8zM8 9a1 1 0 00-2 0v2a1 1 0 102 0V9z" clip-rule="evenodd"/></svg>
+        <span class="label">Avances</span>
+      </button>
+
+      <button class="nav-item" data-view="produccion">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zm6-4a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zm6-3a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/></svg>
+        <span class="label">Producción</span>
+      </button>
+
+      <button class="nav-item" data-view="equipos">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/></svg>
+        <span class="label">Equipos</span>
+      </button>
+
+      <div class="nav-section">Personal</div>
+
+      <button class="nav-item" data-view="tareo">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"/></svg>
+        <span class="label">Tareo</span>
+      </button>
+
+      <div class="nav-section">Cierre</div>
+
+      <button class="nav-item" data-view="seguridad">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+        <span class="label">Seguridad</span>
+      </button>
+
+      <button class="nav-item" data-view="relevo">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/></svg>
+        <span class="label">Relevo</span>
+      </button>
+
+      <div class="nav-section">Datos</div>
+
+      <button class="nav-item" data-view="dashboard">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path d="M2 10a8 8 0 018-8v8h8a8 8 0 11-16 0z"/><path d="M12 2.252A8.014 8.014 0 0117.748 8H12V2.252z"/></svg>
+        <span class="label">Dashboard</span>
+      </button>
+
+      <button class="nav-item" data-view="sync">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/></svg>
+        <span class="label">Sync</span>
+      </button>
+
+      <button class="nav-item" data-view="datos">
+        <svg class="icon" viewBox="0 0 20 20" fill="currentColor"><path d="M3 12v3c0 1.657 3.134 3 7 3s7-1.343 7-3v-3c0 1.657-3.134 3-7 3s-7-1.343-7-3z"/><path d="M3 7v3c0 1.657 3.134 3 7 3s7-1.343 7-3V7c0 1.657-3.134 3-7 3S3 8.657 3 7z"/><path d="M17 5c0 1.657-3.134 3-7 3S3 6.657 3 5s3.134-3 7-3 7 1.343 7 3z"/></svg>
+        <span class="label">Datos</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="conn-badge">
+        <div class="conn-dot" id="connDot"></div>
+        <span id="connLabel">Verificando...</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══════════════════════ MAIN ═══════════════════════ -->
+  <main class="main">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <!-- Logo completo COPSEM inline -->
+        <svg height="36" viewBox="0 0 230 64" xmlns="http://www.w3.org/2000/svg">
+          <defs><clipPath id="tc"><circle cx="32" cy="32" r="30"/></clipPath></defs>
+          <!-- Icono -->
+          <circle cx="32" cy="32" r="30" fill="#6080d4"/>
+          <!-- Línea 11h -->
+          <line x1="32" y1="32" x2="12" y2="12" stroke="white" stroke-width="3" stroke-linecap="round" clip-path="url(#tc)"/>
+          <!-- Línea 1h -->
+          <line x1="32" y1="32" x2="51" y2="8"  stroke="white" stroke-width="3" stroke-linecap="round" clip-path="url(#tc)"/>
+          <!-- 4 barras -->
+          <rect x="29" y="27" width="34" height="5" rx="1" fill="white" clip-path="url(#tc)"/>
+          <rect x="29" y="35" width="34" height="5" rx="1" fill="white" clip-path="url(#tc)"/>
+          <rect x="29" y="43" width="34" height="5" rx="1" fill="white" clip-path="url(#tc)"/>
+          <rect x="29" y="51" width="34" height="4" rx="1" fill="white" clip-path="url(#tc)"/>
+          <!-- Texto COPSEM -->
+          <text x="74" y="43" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="28" font-weight="800" fill="#1a2240" letter-spacing="1">COPSEM</text>
+        </svg>
+
+        <div class="divider-v"></div>
+        <div class="topbar-title">
+          <div class="eyebrow">Unidad Julcani</div>
+          <h1>Reporte Diario de Mina</h1>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span id="pendingBadge" class="badge badge-neutral">Pendientes: 0</span>
+        <span id="connectionBadge" class="badge badge-neutral">Offline</span>
+        <button id="toggleOffline" class="btn btn-ghost btn-sm" type="button">Simular offline</button>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <div class="content">
+
+      <!-- ── INICIO ─────────────────────────────────────────────────────── -->
+      <section id="inicio" class="view active">
+        <div class="metrics">
+          <article class="metric">
+            <span>Reporte activo</span>
+            <strong id="metricReport" style="font-size:16px;margin-top:4px">Sin cabecera</strong>
+          </article>
+          <article class="metric gold">
+            <span>Avance ejecutado</span>
+            <strong id="metricAvance">0.00 <small style="font-size:14px;font-weight:500">m</small></strong>
+          </article>
+          <article class="metric green">
+            <span>Producción TMH</span>
+            <strong id="metricProduccion">0.00</strong>
+          </article>
+          <article class="metric red">
+            <span>Alertas seguridad</span>
+            <strong id="metricAlertas">0</strong>
+          </article>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="eyebrow">Guía de uso</div>
+              <h2>Cómo registrar una guardia en campo</h2>
+            </div>
+            <span class="badge badge-info">PWA offline-ready</span>
+          </div>
+          <div class="panel-body">
+            <ol class="steps">
+              <li>Completar la <strong>Cabecera</strong> con fecha, mina, turno y guardia.</li>
+              <li>Activar <strong>Simular offline</strong> para trabajar sin señal dentro de la mina.</li>
+              <li>Registrar <strong>Avances, Producción, Tareo, Seguridad</strong> y <strong>Equipos</strong>.</li>
+              <li>Al salir a superficie con WiFi, ir a <strong>Sync</strong> y presionar Sincronizar.</li>
+              <li>Los datos llegan a <strong>SharePoint</strong> y el supervisor recibe alerta en <strong>Teams</strong>.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── CABECERA ───────────────────────────────────────────────────── -->
+      <section id="cabecera" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="eyebrow">Apertura de guardia</div>
+              <h2>Cabecera del reporte</h2>
+            </div>
+            <span id="reportState" class="badge badge-neutral">Borrador</span>
+          </div>
+          <div class="panel-body">
+            <form id="headerForm" class="form-grid">
+              <label>Unidad
+                <input name="unidad" list="dl-unidad" placeholder="Seleccionar o escribir unidad" autocomplete="off" required>
+                <datalist id="dl-unidad"></datalist>
+              </label>
+              <label>Mina
+                <input name="mina" list="dl-mina" placeholder="Seleccionar o escribir mina" autocomplete="off" required>
+                <datalist id="dl-mina"></datalist>
+              </label>
+              <label>Fecha
+                <input name="fecha" type="date" required>
+              </label>
+              <label>Turno
+                <select name="turno" required>
+                  <option>Dia</option>
+                  <option>Noche</option>
+                </select>
+              </label>
+              <label>Guardia
+                <select name="guardia" required>
+                  <option>A</option>
+                  <option>B</option>
+                  <option>C</option>
+                </select>
+              </label>
+              <label>Jefe de guardia
+                <input name="jefe" placeholder="Nombre completo" required>
+              </label>
+              <label>Supervisor revisor
+                <input name="supervisor" placeholder="Nombre del supervisor">
+              </label>
+              <label class="wide">Observaciones de apertura
+                <textarea name="observaciones" rows="3" placeholder="Condiciones iniciales, novedades, etc."></textarea>
+              </label>
+              <div class="actions">
+                <button class="btn btn-primary" type="submit">Guardar cabecera</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── AVANCES ────────────────────────────────────────────────────── -->
+      <section id="avances" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="eyebrow">Operación</div>
+              <h2>Avances</h2>
+            </div>
+          </div>
+          <div class="panel-body">
+            <form id="avanceForm" class="form-grid compact">
+              <label>Nivel<input name="nivel" placeholder="Ej. 420" required></label>
+              <label>Labor<input name="labor" list="dl-labor-av" class="laborSelect" placeholder="Seleccionar o escribir" autocomplete="off" required><datalist id="dl-labor-av"></datalist></label>
+              <label>Programa (m)<input name="programa" type="number" step="0.01" min="0" required></label>
+              <label>Ejecutado (m)<input name="ejecutado" type="number" step="0.01" min="0" required></label>
+              <label>Tipo de voladura
+                <select name="tipo">
+                  <option>Frente</option><option>Sellada</option>
+                  <option>Desquinche</option><option>Recarga</option><option>Otro</option>
+                </select>
+              </label>
+              <label>Material
+                <select name="material">
+                  <option>Mineral</option><option>Desmonte</option>
+                </select>
+              </label>
+              <label>Desvío<input name="desvio" list="dl-desvio-av" class="desvioSelect" placeholder="Seleccionar o escribir" autocomplete="off"><datalist id="dl-desvio-av"></datalist></label>
+              <label class="wide">Detalle del incumplimiento
+                <textarea name="detalle" rows="2" placeholder="Dejar vacío si hubo cumplimiento"></textarea>
+              </label>
+              <div class="actions">
+                <button class="btn btn-primary" type="submit">Agregar avance</button>
+              </div>
+            </form>
+          </div>
+          <div id="avancesList" class="records"></div>
+        </div>
+      </section>
+
+      <!-- ── PRODUCCION ─────────────────────────────────────────────────── -->
+      <section id="produccion" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="eyebrow">Operación</div>
+              <h2>Producción</h2>
+            </div>
+          </div>
+          <div class="panel-body">
+            <form id="produccionForm" class="form-grid compact">
+              <label>Nivel<input name="nivel" placeholder="Ej. 420" required></label>
+              <label>Labor<input name="labor" list="dl-labor-pr" class="laborSelect" placeholder="Seleccionar o escribir" autocomplete="off" required><datalist id="dl-labor-pr"></datalist></label>
+              <label>Programa (TMH)<input name="programa" type="number" step="0.01" min="0" required></label>
+              <label>Ejecutado (TMH)<input name="ejecutado" type="number" step="0.01" min="0" required></label>
+              <label>Tipo de voladura
+                <select name="tipo">
+                  <option>Realce</option><option>Breasting</option><option>Slot</option>
+                  <option>Corona Pobre</option><option>Cara Libre</option>
+                  <option>Descaje</option><option>Desquinche</option>
+                </select>
+              </label>
+              <label>Material
+                <select name="material">
+                  <option>Mineral</option><option>Desmonte</option><option>Mineral Pobre</option>
+                </select>
+              </label>
+              <label>Desvío<input name="desvio" list="dl-desvio-pr" class="desvioSelect" placeholder="Seleccionar o escribir" autocomplete="off"><datalist id="dl-desvio-pr"></datalist></label>
+              <label class="wide">Detalle del incumplimiento
+                <textarea name="detalle" rows="2"></textarea>
+              </label>
+              <div class="actions">
+                <button class="btn btn-primary" type="submit">Agregar producción</button>
+              </div>
+            </form>
+          </div>
+          <div id="produccionList" class="records"></div>
+        </div>
+      </section>
+
+      <!-- ── TAREO ──────────────────────────────────────────────────────── -->
+      <section id="tareo" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="eyebrow">Administración</div>
+              <h2>Tareo de guardia</h2>
+            </div>
+          </div>
+          <div class="panel-body">
+            <form id="tareoForm" class="form-grid compact">
+              <label>Trabajador<input name="trabajador" list="dl-trabajador" class="trabajadorSelect" placeholder="Seleccionar o escribir nombre" autocomplete="off" required><datalist id="dl-trabajador"></datalist></label>
+              <label>Área
+                <select name="area">
+                  <option>Mina</option><option>Superficie</option><option>Administracion</option>
+                </select>
+              </label>
+              <label>Asistencia
+                <select name="asistencia">
+                  <option>Trabajo</option><option>Falta</option><option>Descanso</option>
+                  <option>Vacaciones</option><option>DM</option><option>Licencia</option>
+                </select>
+              </label>
+              <label>Horas extra<input name="horasExtra" type="number" step="0.5" value="0" min="0"></label>
+              <label class="wide">Motivo / observación<textarea name="motivo" rows="2"></textarea></label>
+              <div class="actions">
+                <button class="btn btn-primary" type="submit">Agregar tareo</button>
+              </div>
+            </form>
+          </div>
+          <div id="tareoList" class="records"></div>
+        </div>
+      </section>
+
+      <!-- ── SEGURIDAD ──────────────────────────────────────────────────── -->
+      <section id="seguridad" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="eyebrow">SSOMA</div>
+              <h2>Eventos y observaciones de seguridad</h2>
+            </div>
+          </div>
+          <div class="panel-body">
+            <form id="seguridadForm" class="form-grid compact">
+              <label>Tipo
+                <select name="tipo">
+                  <option>Observacion</option><option>Incidente</option>
+                  <option>Acto</option><option>Condicion</option><option>Inspeccion</option>
+                </select>
+              </label>
+              <label>Severidad
+                <select name="severidad">
+                  <option>Bajo</option><option>Medio</option>
+                  <option>Alto</option><option>Critico</option>
+                </select>
+              </label>
+              <label>Ubicación<input name="ubicacion" placeholder="Nivel / labor" required></label>
+              <label>Responsable<input name="responsable" placeholder="Nombre del responsable"></label>
+              <label class="wide">Descripción del evento
+                <textarea name="descripcion" rows="3" required></textarea>
+              </label>
+              <label class="wide">Acción correctiva inmediata
+                <textarea name="accion" rows="2"></textarea>
+              </label>
+              <div class="actions">
+                <button class="btn btn-primary" type="submit">Registrar evento</button>
+              </div>
+            </form>
+          </div>
+          <div id="seguridadList" class="records"></div>
+        </div>
+      </section>
+
+      <!-- ── EQUIPOS ────────────────────────────────────────────────────── -->
+      <section id="equipos" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="eyebrow">Operación</div>
+              <h2>Control de equipos</h2>
+            </div>
+          </div>
+          <div class="panel-body">
+            <form id="equipoForm" class="form-grid compact">
+              <label>Equipo<input name="equipo" list="dl-equipo" class="equipoSelect" placeholder="Seleccionar o escribir equipo" autocomplete="off" required><datalist id="dl-equipo"></datalist></label>
+              <label>Estado
+                <select name="estado">
+                  <option>Operativo</option><option>Parado</option>
+                  <option>Mantenimiento</option><option>Sin uso</option>
+                </select>
+              </label>
+              <label>Horómetro inicio<input name="inicio" type="number" step="0.1" min="0"></label>
+              <label>Horómetro fin<input name="fin" type="number" step="0.1" min="0"></label>
+              <label class="wide">Motivo / observación<textarea name="motivo" rows="2"></textarea></label>
+              <div class="actions">
+                <button class="btn btn-primary" type="submit">Agregar equipo</button>
+              </div>
+            </form>
+          </div>
+          <div id="equiposList" class="records"></div>
+        </div>
+      </section>
+
+      <!-- ── RELEVO ─────────────────────────────────────────────────────── -->
+      <section id="relevo" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="eyebrow">Cierre de guardia</div>
+              <h2>Pendientes para el relevo</h2>
+            </div>
+          </div>
+          <div class="panel-body">
+            <form id="relevoForm" class="form-grid compact">
+              <label>Prioridad
+                <select name="prioridad">
+                  <option>Media</option><option>Alta</option>
+                  <option>Critica</option><option>Baja</option>
+                </select>
+              </label>
+              <label>Responsable<input name="responsable" placeholder="Quién debe resolverlo"></label>
+              <label class="wide">Descripción del pendiente
+                <textarea name="pendiente" rows="3" required placeholder="Detalle la tarea o situación que queda pendiente para la siguiente guardia"></textarea>
+              </label>
+              <div class="actions">
+                <button class="btn btn-primary" type="submit">Agregar pendiente</button>
+              </div>
+            </form>
+          </div>
+          <div id="relevoList" class="records"></div>
+        </div>
+      </section>
+
+      <!-- ── DASHBOARD ──────────────────────────────────────────────────── -->
+      <section id="dashboard" class="view">
+        <div class="metrics">
+          <article class="metric">
+            <span>Total registros</span>
+            <strong id="dashRecords">0</strong>
+          </article>
+          <article class="metric gold">
+            <span>Cumpl. avance</span>
+            <strong id="dashAvancePct">0%</strong>
+          </article>
+          <article class="metric green">
+            <span>Cumpl. producción</span>
+            <strong id="dashProduccionPct">0%</strong>
+          </article>
+          <article class="metric">
+            <span>Personal trabajado</span>
+            <strong id="dashTareo">0</strong>
+          </article>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="eyebrow">Vista local</div>
+              <h2>Dashboard operativo de la guardia</h2>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div id="dashboardSummary" style="margin-bottom:16px;font-size:13px;color:var(--gray-600)"></div>
+            <div class="dash-grid">
+              <div class="dash-block">
+                <h3>Operación</h3>
+                <div id="dashboardOperacion" class="dash-list"></div>
+              </div>
+              <div class="dash-block">
+                <h3>Seguridad y equipos</h3>
+                <div id="dashboardSeguridad" class="dash-list"></div>
+              </div>
+              <div class="dash-block">
+                <h3>Tareo</h3>
+                <div id="dashboardTareo" class="dash-list"></div>
+              </div>
+              <div class="dash-block">
+                <h3>Top desvíos</h3>
+                <div id="dashboardDesvios" class="dash-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── SYNC ───────────────────────────────────────────────────────── -->
+      <section id="sync" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="eyebrow">Microsoft 365</div>
+              <h2>Sincronización con SharePoint</h2>
+            </div>
+            <span id="spStatusBadge" class="badge badge-neutral">No conectado</span>
+          </div>
+          <div class="panel-body">
+            <div class="action-row">
+              <button id="seedButton"       class="btn btn-ghost"    type="button">Cargar demo</button>
+              <button id="syncButton"       class="btn btn-primary"  type="button">↑ Sincronizar pendientes</button>
+              <button id="sendReviewButton" class="btn btn-navy"     type="button">Enviar a revisión</button>
+              <button id="exportCsvButton"  class="btn btn-gold"     type="button">Exportar CSV</button>
+              <button id="exportButton"     class="btn btn-ghost"    type="button">Exportar JSON</button>
+              <button id="clearButton"      class="btn btn-danger"   type="button">Limpiar demo</button>
+            </div>
+            <div id="syncSummary" class="sync-log"></div>
+            <div id="syncLog" class="records"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── DATOS ──────────────────────────────────────────────────────── -->
+      <section id="datos" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="eyebrow">Base local</div>
+              <h2>Datos guardados en este dispositivo</h2>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="action-row">
+              <button id="refreshDataButton"  class="btn btn-primary" type="button">Actualizar vista</button>
+              <button id="copyDataButton"     class="btn btn-ghost"   type="button">Copiar JSON</button>
+              <button id="restoreBackupButton" class="btn btn-ghost"  type="button">Recuperar respaldo</button>
+            </div>
+            <div id="dataSummary" style="margin:12px 0;font-size:13px;color:var(--gray-600)"></div>
+            <div id="dataTables" class="data-tables"></div>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /content -->
+  </main>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- Scripts — sp-connector y maestros son opcionales para prueba local -->
+<script>
+  window.SP = window.SP || { isAvailable:()=>false, syncPending:()=>Promise.resolve({synced:0,failed:0,errors:[]}), sendToReview:()=>Promise.resolve(), alertTeams:()=>{}, alertWhatsApp:()=>{} };
+</script>
+<script src="sp-connector.js" onerror="console.warn('[RDM] sp-connector no disponible')"></script>
+<script src="maestros.js"     onerror="console.warn('[RDM] maestros.js no disponible')"></script>
+<script src="app.js"></script>
+
+<script>
+// ── Navegación entre vistas ──────────────────────────────────────────────────
+document.querySelectorAll('.nav-item[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const view = btn.dataset.view;
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(view)?.classList.add('active');
+  });
+});
+
+// ── Estado de conexión en sidebar ────────────────────────────────────────────
+function updateConnStatus() {
+  const dot   = document.getElementById('connDot');
+  const label = document.getElementById('connLabel');
+  const badge = document.getElementById('connectionBadge');
+
+  if (!navigator.onLine) {
+    dot.className = 'conn-dot offline';
+    label.textContent = 'Sin internet';
+    badge.textContent = '⚡ Offline';
+    badge.className   = 'badge badge-warn';
+  } else if (window.SP?.isAvailable()) {
+    dot.className = 'conn-dot sp';
+    label.textContent = 'SharePoint OK';
+    badge.textContent = '✓ SharePoint';
+    badge.className   = 'badge badge-success';
+    document.getElementById('spStatusBadge').textContent = '✓ Conectado';
+    document.getElementById('spStatusBadge').className   = 'badge badge-success';
+  } else {
+    dot.className = 'conn-dot online';
+    label.textContent = 'WiFi · modo local';
+    badge.textContent = 'Online (local)';
+    badge.className   = 'badge badge-info';
+  }
+}
+updateConnStatus();
+window.addEventListener('online',  updateConnStatus);
+window.addEventListener('offline', updateConnStatus);
+
+// ── Sync y envío a revisión ──────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const summary = document.getElementById('syncSummary');
+
+  document.getElementById('syncButton')?.addEventListener('click', async () => {
+    if (!window.SP?.isAvailable()) {
+      summary.innerHTML = '<span class="err">⚠ Abre la app desde SharePoint para sincronizar.</span>';
+      return;
+    }
+    summary.textContent = 'Subiendo registros a SharePoint…';
+    try {
+      const result = await SP.syncPending((mod, total, done) => {
+        summary.textContent = `${mod}: ${done + 1}/${total}…`;
+      });
+      summary.innerHTML = `<span class="ok">✓ ${result.synced} registros subidos</span>` +
+        (result.failed ? ` · <span class="err">${result.failed} con error</span>` : '');
+      updateConnStatus();
+    } catch (e) {
+      summary.innerHTML = `<span class="err">Error: ${e.message}</span>`;
+    }
+  });
+
+  document.getElementById('sendReviewButton')?.addEventListener('click', async () => {
+    const spId = window.currentReportSpId;
+    if (!spId) {
+      summary.innerHTML = '<span class="err">Sincroniza primero el reporte antes de enviarlo a revisión.</span>';
+      return;
+    }
+    try {
+      await SP.sendToReview(spId);
+      document.getElementById('reportState').textContent = 'En Revisión';
+      document.getElementById('reportState').className   = 'badge badge-gold';
+      summary.innerHTML = '<span class="ok">✓ Enviado. El supervisor recibirá alerta en Teams.</span>';
+      const cab = window.currentCabecera || {};
+      const msg = `RDM Julcani — Guardia ${cab.guardia||''} · ${cab.mina||''} · ${cab.fecha||''} lista para revisión. Jefe: ${cab.jefe||''}.`;
+      SP.alertTeams('Reporte listo para revisión ✓', msg, '4f72d4');
+      SP.alertWhatsApp('🔔 ' + msg);
+    } catch (e) {
+      summary.innerHTML = `<span class="err">Error: ${e.message}</span>`;
+    }
+  });
+});
+</script>
+</body>
+</html>
